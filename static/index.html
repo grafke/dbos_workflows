@@ -1,0 +1,1301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DBOS Workflows</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: #f5f5f5;
+            color: #333;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 1.5rem 2rem;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .header h1 {
+            font-size: 1.8rem;
+            font-weight: 600;
+        }
+
+        .header .subtitle {
+            opacity: 0.9;
+            margin-top: 0.3rem;
+            font-size: 0.9rem;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 2rem;
+            border-bottom: 2px solid #e0e0e0;
+        }
+
+        .tab {
+            padding: 0.75rem 1.5rem;
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 1rem;
+            color: #666;
+            border-bottom: 3px solid transparent;
+            transition: all 0.2s;
+        }
+
+        .tab:hover {
+            color: #667eea;
+        }
+
+        .tab.active {
+            color: #667eea;
+            border-bottom-color: #667eea;
+            font-weight: 600;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .filters {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 8px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            margin-bottom: 1.5rem;
+        }
+
+        .filter-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .filter-row:last-child {
+            display: flex;
+            gap: 0.5rem;
+            justify-content: flex-start;
+        }
+
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .filter-group label {
+            font-size: 0.85rem;
+            font-weight: 500;
+            margin-bottom: 0.4rem;
+            color: #555;
+        }
+
+        .filter-group input,
+        .filter-group select {
+            padding: 0.6rem;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 0.95rem;
+        }
+
+        .btn {
+            padding: 0.6rem 1.5rem;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.95rem;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #5568d3;
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #5a6268;
+        }
+
+        .table-container {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .workflows-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .workflows-table th {
+            background: #f8f9fa;
+            padding: 1rem;
+            text-align: left;
+            font-weight: 600;
+            color: #555;
+            border-bottom: 2px solid #e0e0e0;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .workflows-table td {
+            padding: 1rem;
+            border-bottom: 1px solid #e0e0e0;
+            font-size: 0.95rem;
+        }
+
+        .workflows-table tbody tr {
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .workflows-table tbody tr:hover {
+            background: #f8f9fa;
+        }
+
+        .workflow-id-cell {
+            font-family: 'Courier New', monospace;
+            color: #667eea;
+            font-size: 0.85rem;
+            max-width: 200px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .workflow-name-cell {
+            font-weight: 500;
+            color: #333;
+        }
+
+        .workflow-status {
+            display: inline-block;
+            padding: 0.3rem 0.8rem;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .status-SUCCESS {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .status-PENDING {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .status-ENQUEUED {
+            background: #cce5ff;
+            color: #004085;
+        }
+
+        .status-ERROR {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .status-CANCELLED {
+            background: #e2e3e5;
+            color: #383d41;
+        }
+
+        .status-MAX_RECOVERY_ATTEMPTS_EXCEEDED {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .output-cell {
+            max-width: 300px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            font-family: 'Courier New', monospace;
+            font-size: 0.85rem;
+            color: #666;
+        }
+
+        .controls-cell {
+            display: flex;
+            gap: 0.3rem;
+            flex-wrap: wrap;
+        }
+
+        .btn-small {
+            padding: 0.3rem 0.6rem;
+            font-size: 0.8rem;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-view {
+            background: #667eea;
+            color: white;
+        }
+
+        .btn-view:hover {
+            background: #5568d3;
+        }
+
+        .btn-cancel {
+            background: #dc3545;
+            color: white;
+        }
+
+        .btn-cancel:hover {
+            background: #c82333;
+        }
+
+        .btn-resume {
+            background: #28a745;
+            color: white;
+        }
+
+        .btn-resume:hover {
+            background: #218838;
+        }
+
+        .btn-restart {
+            background: #ffc107;
+            color: #333;
+        }
+
+        .btn-restart:hover {
+            background: #e0a800;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+            overflow: auto;
+        }
+
+        .modal.active {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 8px;
+            max-width: 1200px;
+            width: 90%;
+            max-height: 90vh;
+            overflow: auto;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+        }
+
+        .modal-header {
+            padding: 1.5rem;
+            border-bottom: 1px solid #e0e0e0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            background: white;
+            z-index: 10;
+        }
+
+        .modal-header h2 {
+            font-size: 1.3rem;
+            color: #333;
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: #666;
+        }
+
+        .modal-body {
+            padding: 1.5rem;
+        }
+
+        .detail-section {
+            margin-bottom: 2rem;
+        }
+
+        .detail-section h3 {
+            font-size: 1.1rem;
+            margin-bottom: 1rem;
+            color: #667eea;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .detail-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1rem;
+            padding: 1rem;
+            background: #f8f9fa;
+            border-radius: 4px;
+        }
+
+        .detail-item {
+            font-size: 0.9rem;
+        }
+
+        .detail-label {
+            color: #666;
+            font-weight: 500;
+            margin-bottom: 0.3rem;
+        }
+
+        .detail-value {
+            color: #333;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9rem;
+            word-break: break-all;
+        }
+
+        .code-block {
+            background: #f8f9fa;
+            padding: 1rem;
+            border-radius: 4px;
+            overflow-x: auto;
+            border-left: 4px solid #667eea;
+        }
+
+        .code-block pre {
+            font-family: 'Courier New', monospace;
+            font-size: 0.85rem;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            margin: 0;
+        }
+
+        .steps-tree {
+            padding: 2rem 1rem;
+            background: #1a1a1a;
+            border-radius: 8px;
+            overflow-x: auto;
+        }
+
+        .graph-container {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            min-width: max-content;
+        }
+
+        .graph-row {
+            display: flex;
+            align-items: flex-start;
+            position: relative;
+            margin-bottom: 1rem;
+        }
+
+        .graph-node {
+            background: #2d2d2d;
+            border: 2px solid #667eea;
+            border-radius: 6px;
+            padding: 0.75rem 1rem;
+            min-width: 200px;
+            position: relative;
+            margin: 0.5rem;
+        }
+
+        .graph-node.workflow {
+            border-color: #667eea;
+            background: linear-gradient(135deg, #2d2d2d 0%, #1a1a3a 100%);
+        }
+
+        .graph-node.step {
+            border-color: #28a745;
+            background: #2d2d2d;
+        }
+
+        .graph-node.error {
+            border-color: #dc3545;
+            background: linear-gradient(135deg, #2d2d2d 0%, #3a1a1a 100%);
+        }
+
+        .graph-node.success {
+            border-color: #28a745;
+        }
+
+        .node-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .node-icon {
+            font-size: 1rem;
+        }
+
+        .node-title {
+            color: #fff;
+            font-weight: 500;
+            font-size: 0.9rem;
+            flex: 1;
+        }
+
+        .node-badge {
+            background: #667eea;
+            color: white;
+            padding: 0.2rem 0.5rem;
+            border-radius: 8px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .node-badge.error {
+            background: #dc3545;
+        }
+
+        .node-content {
+            margin-top: 0.5rem;
+            padding: 0.5rem;
+            background: #1a1a1a;
+            border-radius: 4px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.8rem;
+            color: #aaa;
+            max-height: 150px;
+            overflow-y: auto;
+        }
+
+        .node-error {
+            margin-top: 0.5rem;
+            padding: 0.5rem;
+            background: #3a1a1a;
+            border-radius: 4px;
+            color: #ff6b6b;
+            font-size: 0.8rem;
+        }
+
+        .node-actions {
+            margin-top: 0.5rem;
+            display: flex;
+            gap: 0.3rem;
+        }
+
+        .graph-connector {
+            position: absolute;
+            border-left: 2px solid #555;
+            height: 100%;
+            left: calc(200px / 2 + 0.5rem);
+            top: 3rem;
+        }
+
+        .graph-branch {
+            position: relative;
+            margin-left: 2rem;
+            padding-left: 2rem;
+            border-left: 2px solid #555;
+        }
+
+        .graph-branch::before {
+            content: '';
+            position: absolute;
+            left: -2px;
+            top: 2rem;
+            width: 2rem;
+            height: 2px;
+            background: #555;
+        }
+
+        .step-content {
+            margin-top: 0.5rem;
+            padding: 0.8rem;
+            background: white;
+            border-radius: 4px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.85rem;
+        }
+
+        .child-workflow-badge {
+            display: inline-block;
+            background: #17a2b8;
+            color: white;
+            padding: 0.2rem 0.6rem;
+            border-radius: 8px;
+            font-size: 0.75rem;
+            margin-top: 0.5rem;
+            cursor: pointer;
+        }
+
+        .child-workflow-badge:hover {
+            background: #138496;
+        }
+
+        .error-message {
+            color: #dc3545;
+            background: #f8d7da;
+            padding: 1rem;
+            border-radius: 4px;
+            margin-top: 1rem;
+            border-left: 4px solid #dc3545;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 2rem;
+            color: #666;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 3rem;
+            color: #999;
+        }
+
+        .empty-state-icon {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+        }
+
+        .child-workflow-link {
+            color: #667eea;
+            cursor: pointer;
+            text-decoration: underline;
+        }
+
+        .child-workflow-link:hover {
+            color: #5568d3;
+        }
+
+        .btn-fork {
+            background: #17a2b8;
+            color: white;
+        }
+
+        .btn-fork:hover {
+            background: #138496;
+        }
+
+        .steps-toggle {
+            margin-top: 1rem;
+        }
+
+        .timestamp {
+            color: #666;
+            font-size: 0.85rem;
+        }
+
+        .queue-badge {
+            background: #e3f2fd;
+            color: #1976d2;
+            padding: 0.2rem 0.6rem;
+            border-radius: 8px;
+            font-size: 0.8rem;
+            font-weight: 500;
+        }
+
+        .pagination {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 1rem;
+            margin-top: 1.5rem;
+            padding: 1rem;
+        }
+
+        .pagination-info {
+            color: #666;
+            font-size: 0.9rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>DBOS Workflows</h1>
+        <div class="subtitle">Real-time workflow monitoring and management</div>
+    </div>
+
+    <div class="container">
+        <div class="tabs">
+            <button class="tab active" data-tab="workflows">Workflows</button>
+            <button class="tab" data-tab="queues">Queues</button>
+            <button class="tab" data-tab="about">About</button>
+        </div>
+
+        <!-- Workflows Tab -->
+        <div id="workflows-tab" class="tab-content active">
+            <div class="filters">
+                <div class="filter-row">
+                    <div class="filter-group">
+                        <label>Workflow ID</label>
+                        <input type="text" id="filter-workflow-id" placeholder="ID or prefix">
+                    </div>
+                    <div class="filter-group">
+                        <label>Workflow Name</label>
+                        <input type="text" id="filter-name" placeholder="Function name">
+                    </div>
+                    <div class="filter-group">
+                        <label>Status</label>
+                        <select id="filter-status">
+                            <option value="">All Statuses</option>
+                            <option value="PENDING">PENDING</option>
+                            <option value="SUCCESS">SUCCESS</option>
+                            <option value="ERROR">ERROR</option>
+                            <option value="ENQUEUED">ENQUEUED</option>
+                            <option value="CANCELLED">CANCELLED</option>
+                            <option value="MAX_RECOVERY_ATTEMPTS_EXCEEDED">MAX RECOVERY ATTEMPTS</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label>Start Time (From)</label>
+                        <input type="datetime-local" id="filter-start-time">
+                    </div>
+                    <div class="filter-group">
+                        <label>End Time (To)</label>
+                        <input type="datetime-local" id="filter-end-time">
+                    </div>
+                    <div class="filter-group">
+                        <label>Limit</label>
+                        <select id="filter-limit">
+                            <option value="50">50</option>
+                            <option value="100" selected>100</option>
+                            <option value="200">200</option>
+                            <option value="500">500</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="filter-row">
+                    <button class="btn btn-primary" onclick="loadWorkflows()">🔍 Search</button>
+                    <button class="btn btn-secondary" onclick="clearFilters()">✕ Clear Filters</button>
+                    <button class="btn btn-secondary" onclick="loadWorkflows()">🔄 Refresh</button>
+                </div>
+            </div>
+
+            <div class="table-container">
+                <table class="workflows-table">
+                    <thead>
+                        <tr>
+                            <th>Created At</th>
+                            <th>Workflow ID</th>
+                            <th>Workflow Name</th>
+                            <th>Output</th>
+                            <th>Status</th>
+                            <th>Controls</th>
+                        </tr>
+                    </thead>
+                    <tbody id="workflows-tbody">
+                        <tr>
+                            <td colspan="6" class="loading">Loading workflows...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Queues Tab -->
+        <div id="queues-tab" class="tab-content">
+            <div class="filters">
+                <div class="filter-row">
+                    <div class="filter-group">
+                        <label>Queue Name</label>
+                        <input type="text" id="queue-filter-name" placeholder="Enter queue name">
+                    </div>
+                    <div class="filter-group">
+                        <label>Status</label>
+                        <select id="queue-filter-status">
+                            <option value="">All</option>
+                            <option value="PENDING">PENDING</option>
+                            <option value="ENQUEUED">ENQUEUED</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="filter-row">
+                    <button class="btn btn-primary" onclick="loadQueues()">🔍 Search</button>
+                    <button class="btn btn-secondary" onclick="loadQueues()">🔄 Refresh</button>
+                </div>
+            </div>
+
+            <div class="table-container">
+                <table class="workflows-table">
+                    <thead>
+                        <tr>
+                            <th>Created At</th>
+                            <th>Workflow ID</th>
+                            <th>Workflow Name</th>
+                            <th>Queue</th>
+                            <th>Status</th>
+                            <th>Controls</th>
+                        </tr>
+                    </thead>
+                    <tbody id="queues-tbody">
+                        <tr>
+                            <td colspan="6" class="loading">Loading queued workflows...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- About Tab -->
+        <div id="about-tab" class="tab-content">
+            <div class="filters">
+                <h3 style="margin-bottom: 1rem;">About DBOS Workflows</h3>
+                <p style="margin-bottom: 1.5rem;">
+                    A standalone monitoring UI for DBOS applications. Connects directly to the DBOS system database
+                    for real-time workflow visibility and management.
+                </p>
+
+                <div class="detail-grid">
+                    <div class="detail-item">
+                        <div class="detail-label">Version</div>
+                        <div class="detail-value">1.0.0</div>
+                    </div>
+                    <div class="detail-item">
+                        <div class="detail-label">Database</div>
+                        <div class="detail-value" id="db-info">Connected</div>
+                    </div>
+                </div>
+
+                <h3 style="margin: 2rem 0 1rem;">Features</h3>
+                <ul style="margin-left: 1.5rem; line-height: 1.8;">
+                    <li><strong>Workflow Monitoring:</strong> View all workflows with comprehensive filtering</li>
+                    <li><strong>Workflow Details:</strong> Inspect inputs, outputs, events, and execution steps</li>
+                    <li><strong>Workflow Management:</strong> Cancel, resume, restart, and fork workflows</li>
+                    <li><strong>Queue Monitoring:</strong> View enqueued and pending workflows</li>
+                    <li><strong>Step Visualization:</strong> View workflow execution graph with all steps</li>
+                    <li><strong>No CORS Issues:</strong> Standalone application with unified API</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- Workflow Detail Modal -->
+    <div id="workflow-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Workflow Details</h2>
+                <button class="modal-close" onclick="closeModal()">&times;</button>
+            </div>
+            <div class="modal-body" id="modal-body">
+                <div class="loading">Loading...</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Tab switching
+        document.querySelectorAll('.tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                const tabName = tab.dataset.tab;
+
+                document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+
+                tab.classList.add('active');
+                document.getElementById(`${tabName}-tab`).classList.add('active');
+
+                if (tabName === 'workflows') loadWorkflows();
+                if (tabName === 'queues') loadQueues();
+            });
+        });
+
+        // Clear filters
+        function clearFilters() {
+            document.getElementById('filter-workflow-id').value = '';
+            document.getElementById('filter-name').value = '';
+            document.getElementById('filter-status').value = '';
+            document.getElementById('filter-start-time').value = '';
+            document.getElementById('filter-end-time').value = '';
+            document.getElementById('filter-limit').value = '100';
+            loadWorkflows();
+        }
+
+        // Load workflows
+        async function loadWorkflows() {
+            const tbody = document.getElementById('workflows-tbody');
+            tbody.innerHTML = '<tr><td colspan="6" class="loading">Loading workflows...</td></tr>';
+
+            // Parse datetime-local inputs to RFC 3339 format
+            const startTime = document.getElementById('filter-start-time').value;
+            const endTime = document.getElementById('filter-end-time').value;
+
+            const filters = {
+                workflow_id_prefix: document.getElementById('filter-workflow-id').value || null,
+                status: document.getElementById('filter-status').value || null,
+                name: document.getElementById('filter-name').value || null,
+                start_time: startTime ? new Date(startTime).toISOString() : null,
+                end_time: endTime ? new Date(endTime).toISOString() : null,
+                limit: parseInt(document.getElementById('filter-limit').value),
+                sort_desc: true
+            };
+
+            try {
+                const response = await fetch('/api/workflows', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(filters)
+                });
+
+                const data = await response.json();
+
+                if (data.workflows.length === 0) {
+                    tbody.innerHTML = `
+                        <tr>
+                            <td colspan="6" class="empty-state">
+                                <div class="empty-state-icon">📋</div>
+                                <div>No workflows found</div>
+                            </td>
+                        </tr>
+                    `;
+                    return;
+                }
+
+                tbody.innerHTML = data.workflows.map(w => `
+                    <tr onclick="viewWorkflow('${w.workflow_id}')">
+                        <td class="timestamp">${formatTimestamp(w.created_at)}</td>
+                        <td class="workflow-id-cell" title="${w.workflow_id}">${w.workflow_id}</td>
+                        <td class="workflow-name-cell">
+                            ${w.name}
+                            ${w.queue_name ? `<br><span class="queue-badge">Queue: ${w.queue_name}</span>` : ''}
+                        </td>
+                        <td class="output-cell" title="${w.output ? JSON.stringify(w.output) : 'N/A'}">${formatOutput(w.output)}</td>
+                        <td><span class="workflow-status status-${w.status}">${w.status}</span></td>
+                        <td class="controls-cell" onclick="event.stopPropagation()">
+                            <button class="btn-small btn-view" onclick="viewWorkflow('${w.workflow_id}')">View</button>
+                            ${w.status === 'PENDING' || w.status === 'ENQUEUED' ? `
+                                <button class="btn-small btn-cancel" onclick="cancelWorkflow('${w.workflow_id}')">Cancel</button>
+                            ` : ''}
+                            ${w.status === 'CANCELLED' || w.status === 'ERROR' || w.status === 'MAX_RECOVERY_ATTEMPTS_EXCEEDED' || w.status === 'ENQUEUED' ? `
+                                <button class="btn-small btn-resume" onclick="resumeWorkflow('${w.workflow_id}')">Resume</button>
+                            ` : ''}
+                        </td>
+                    </tr>
+                `).join('');
+            } catch (error) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="6" class="error-message">
+                            Error loading workflows: ${error.message}
+                        </td>
+                    </tr>
+                `;
+            }
+        }
+
+        // Load queued workflows
+        async function loadQueues() {
+            const tbody = document.getElementById('queues-tbody');
+            tbody.innerHTML = '<tr><td colspan="6" class="loading">Loading queued workflows...</td></tr>';
+
+            const filters = {
+                queue_name: document.getElementById('queue-filter-name').value || null,
+                status: document.getElementById('queue-filter-status').value || null,
+                limit: 100
+            };
+
+            try {
+                const response = await fetch('/api/queues', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(filters)
+                });
+
+                const data = await response.json();
+
+                if (data.workflows.length === 0) {
+                    tbody.innerHTML = `
+                        <tr>
+                            <td colspan="6" class="empty-state">
+                                <div class="empty-state-icon">📭</div>
+                                <div>No queued workflows found</div>
+                            </td>
+                        </tr>
+                    `;
+                    return;
+                }
+
+                tbody.innerHTML = data.workflows.map(w => `
+                    <tr onclick="viewWorkflow('${w.workflow_id}')">
+                        <td class="timestamp">${formatTimestamp(w.created_at)}</td>
+                        <td class="workflow-id-cell" title="${w.workflow_id}">${w.workflow_id}</td>
+                        <td class="workflow-name-cell">${w.name}</td>
+                        <td><span class="queue-badge">${w.queue_name}</span></td>
+                        <td><span class="workflow-status status-${w.status}">${w.status}</span></td>
+                        <td class="controls-cell" onclick="event.stopPropagation()">
+                            <button class="btn-small btn-view" onclick="viewWorkflow('${w.workflow_id}')">View</button>
+                            <button class="btn-small btn-cancel" onclick="cancelWorkflow('${w.workflow_id}')">Cancel</button>
+                        </td>
+                    </tr>
+                `).join('');
+            } catch (error) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="6" class="error-message">
+                            Error loading queues: ${error.message}
+                        </td>
+                    </tr>
+                `;
+            }
+        }
+
+        // Build workflow graph visualization
+        function buildWorkflowGraph(detail, steps, workflowId) {
+            let html = '<div class="graph-container">';
+
+            // Add main workflow node
+            html += `
+                <div class="graph-row">
+                    <div class="graph-node workflow">
+                        <div class="node-header">
+                            <span class="node-icon">🔄</span>
+                            <span class="node-title">${detail.name}</span>
+                            <span class="node-badge">${detail.status}</span>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            // Add steps
+            steps.forEach((step, index) => {
+                const isError = step.error !== null && step.error !== undefined;
+                const hasOutput = step.output !== null && step.output !== undefined;
+                const hasChildWorkflow = step.child_workflow_id !== null && step.child_workflow_id !== undefined;
+
+                html += `
+                    <div class="graph-branch">
+                        <div class="graph-row">
+                            <div class="graph-node ${isError ? 'error' : 'success'}">
+                                <div class="node-header">
+                                    <span class="node-icon">${isError ? '❌' : '✅'}</span>
+                                    <span class="node-title">${step.function_name}</span>
+                                    <span class="node-badge ${isError ? 'error' : ''}">${step.function_id}</span>
+                                </div>
+
+                                ${hasOutput ? `
+                                <div class="node-content">
+                                    <details>
+                                        <summary style="cursor: pointer; color: #667eea;">View Output</summary>
+                                        <pre style="margin-top: 0.5rem;">${JSON.stringify(step.output, null, 2)}</pre>
+                                    </details>
+                                </div>
+                                ` : ''}
+
+                                ${isError ? `
+                                <div class="node-error">
+                                    ❌ ${step.error}
+                                </div>
+                                ` : ''}
+
+                                ${hasChildWorkflow ? `
+                                <div class="child-workflow-badge" onclick="viewWorkflow('${step.child_workflow_id}')">
+                                    🔗 Child: ${step.child_workflow_id.substring(0, 8)}...
+                                </div>
+                                ` : ''}
+
+                                ${isError || (detail.status === 'CANCELLED' || detail.status === 'ERROR' || detail.status === 'MAX_RECOVERY_ATTEMPTS_EXCEEDED') ? `
+                                <div class="node-actions">
+                                    <button class="btn-small btn-fork" onclick="forkWorkflow('${workflowId}', ${step.function_id})">
+                                        Fork from here
+                                    </button>
+                                </div>
+                                ` : ''}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+
+            // Add final workflow result node
+            html += `
+                <div class="graph-branch">
+                    <div class="graph-row">
+                        <div class="graph-node workflow ${detail.status === 'SUCCESS' ? 'success' : detail.status === 'ERROR' ? 'error' : ''}">
+                            <div class="node-header">
+                                <span class="node-icon">${detail.status === 'SUCCESS' ? '✅' : detail.status === 'ERROR' ? '❌' : '⏸️'}</span>
+                                <span class="node-title">Workflow ${detail.status}</span>
+                            </div>
+                            ${detail.output !== null && detail.output !== undefined ? `
+                            <div class="node-content">
+                                <details>
+                                    <summary style="cursor: pointer; color: #667eea;">View Result</summary>
+                                    <pre style="margin-top: 0.5rem;">${JSON.stringify(detail.output, null, 2)}</pre>
+                                </details>
+                            </div>
+                            ` : ''}
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            html += '</div>';
+            return html;
+        }
+
+        // View workflow details
+        async function viewWorkflow(workflowId) {
+            const modal = document.getElementById('workflow-modal');
+            const modalBody = document.getElementById('modal-body');
+
+            modal.classList.add('active');
+            modalBody.innerHTML = '<div class="loading">Loading workflow details...</div>';
+
+            try {
+                const [detailResponse, stepsResponse, eventsResponse] = await Promise.all([
+                    fetch(`/api/workflows/${workflowId}`),
+                    fetch(`/api/workflows/${workflowId}/steps`),
+                    fetch(`/api/workflows/${workflowId}/events`)
+                ]);
+
+                const detail = await detailResponse.json();
+                const stepsData = await stepsResponse.json();
+                const eventsData = await eventsResponse.json();
+
+                modalBody.innerHTML = `
+                    <div class="detail-section">
+                        <h3>📊 Workflow Information</h3>
+                        <div class="detail-grid">
+                            <div class="detail-item">
+                                <div class="detail-label">Workflow ID</div>
+                                <div class="detail-value">${detail.workflow_id}</div>
+                            </div>
+                            <div class="detail-item">
+                                <div class="detail-label">Status</div>
+                                <div class="detail-value">
+                                    <span class="workflow-status status-${detail.status}">${detail.status}</span>
+                                </div>
+                            </div>
+                            <div class="detail-item">
+                                <div class="detail-label">Name</div>
+                                <div class="detail-value">${detail.name}</div>
+                            </div>
+                            ${detail.queue_name ? `
+                            <div class="detail-item">
+                                <div class="detail-label">Queue</div>
+                                <div class="detail-value">${detail.queue_name}</div>
+                            </div>
+                            ` : ''}
+                            <div class="detail-item">
+                                <div class="detail-label">Created At</div>
+                                <div class="detail-value">${formatTimestamp(detail.created_at)}</div>
+                            </div>
+                            <div class="detail-item">
+                                <div class="detail-label">Updated At</div>
+                                <div class="detail-value">${formatTimestamp(detail.updated_at)}</div>
+                            </div>
+                            <div class="detail-item">
+                                <div class="detail-label">Recovery Attempts</div>
+                                <div class="detail-value">${detail.recovery_attempts}</div>
+                            </div>
+                            ${detail.app_version ? `
+                            <div class="detail-item">
+                                <div class="detail-label">App Version</div>
+                                <div class="detail-value">${detail.app_version}</div>
+                            </div>
+                            ` : ''}
+                        </div>
+                    </div>
+
+                    ${detail.input ? `
+                    <div class="detail-section">
+                        <h3>📥 Input</h3>
+                        <div class="code-block">
+                            <pre>${JSON.stringify(detail.input, null, 2)}</pre>
+                        </div>
+                    </div>
+                    ` : ''}
+
+                    ${detail.output !== null && detail.output !== undefined ? `
+                    <div class="detail-section">
+                        <h3>📤 Output</h3>
+                        <div class="code-block">
+                            <pre>${JSON.stringify(detail.output, null, 2)}</pre>
+                        </div>
+                    </div>
+                    ` : ''}
+
+                    ${detail.error ? `
+                    <div class="detail-section">
+                        <div class="error-message">
+                            <strong>❌ Error:</strong><br>
+                            ${detail.error}
+                        </div>
+                    </div>
+                    ` : ''}
+
+                    ${Object.keys(eventsData.events).length > 0 ? `
+                    <div class="detail-section">
+                        <h3>📡 Events</h3>
+                        <div class="code-block">
+                            <pre>${JSON.stringify(eventsData.events, null, 2)}</pre>
+                        </div>
+                    </div>
+                    ` : ''}
+
+                    <div class="detail-section">
+                        <h3>🔄 Workflow Execution Graph (${stepsData.steps.length} steps)</h3>
+                        <div class="steps-tree">
+                            ${buildWorkflowGraph(detail, stepsData.steps, workflowId)}
+                        </div>
+                    </div>
+
+                    <div class="detail-section">
+                        <h3>⚙️ Workflow Controls</h3>
+                        <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                            ${detail.status === 'PENDING' || detail.status === 'ENQUEUED' ? `
+                                <button class="btn btn-cancel" onclick="cancelWorkflow('${workflowId}'); closeModal();">Cancel Workflow</button>
+                            ` : ''}
+                            ${detail.status === 'CANCELLED' || detail.status === 'ERROR' || detail.status === 'MAX_RECOVERY_ATTEMPTS_EXCEEDED' || detail.status === 'ENQUEUED' ? `
+                                <button class="btn btn-resume" onclick="resumeWorkflow('${workflowId}'); closeModal();">Resume Workflow</button>
+                            ` : ''}
+                            <button class="btn btn-restart" onclick="restartWorkflow('${workflowId}'); closeModal();">Restart Workflow</button>
+                        </div>
+                    </div>
+                `;
+            } catch (error) {
+                modalBody.innerHTML = `
+                    <div class="error-message">
+                        Error loading workflow details: ${error.message}
+                    </div>
+                `;
+            }
+        }
+
+        // Close modal
+        function closeModal() {
+            document.getElementById('workflow-modal').classList.remove('active');
+        }
+
+        // Click outside modal to close
+        document.getElementById('workflow-modal').addEventListener('click', (e) => {
+            if (e.target.id === 'workflow-modal') {
+                closeModal();
+            }
+        });
+
+        // Workflow actions
+        async function cancelWorkflow(workflowId) {
+            if (!confirm('Are you sure you want to cancel this workflow?')) return;
+
+            try {
+                await fetch(`/api/workflows/${workflowId}/cancel`, { method: 'POST' });
+                alert('Workflow cancelled successfully');
+                loadWorkflows();
+            } catch (error) {
+                alert('Error cancelling workflow: ' + error.message);
+            }
+        }
+
+        async function resumeWorkflow(workflowId) {
+            try {
+                await fetch(`/api/workflows/${workflowId}/resume`, { method: 'POST' });
+                alert('Workflow resumed successfully');
+                loadWorkflows();
+            } catch (error) {
+                alert('Error resuming workflow: ' + error.message);
+            }
+        }
+
+        async function restartWorkflow(workflowId) {
+            if (!confirm('This will create a new workflow starting from the beginning. Continue?')) return;
+
+            try {
+                const response = await fetch(`/api/workflows/${workflowId}/restart`, { method: 'POST' });
+                const data = await response.json();
+                alert(`Workflow restarted with new ID: ${data.new_workflow_id}`);
+                loadWorkflows();
+            } catch (error) {
+                alert('Error restarting workflow: ' + error.message);
+            }
+        }
+
+        async function forkWorkflow(workflowId, stepId) {
+            if (!confirm(`Fork this workflow from step #${stepId}? This will create a new workflow execution.`)) return;
+
+            try {
+                const response = await fetch(`/api/workflows/${workflowId}/fork`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ start_step: stepId })
+                });
+                const data = await response.json();
+                alert(`Workflow forked successfully! New workflow ID: ${data.new_workflow_id}`);
+                closeModal();
+                loadWorkflows();
+            } catch (error) {
+                alert('Error forking workflow: ' + error.message);
+            }
+        }
+
+        // Utility functions
+        function formatTimestamp(ts) {
+            if (!ts) return 'N/A';
+            const date = new Date(ts);
+            return date.toLocaleString();
+        }
+
+        function formatOutput(output) {
+            if (output === null || output === undefined) return 'N/A';
+            const str = JSON.stringify(output);
+            return str.length > 100 ? str.substring(0, 100) + '...' : str;
+        }
+
+        // Check health on load
+        fetch('/api/health')
+            .then(r => r.json())
+            .then(data => {
+                document.getElementById('db-info').textContent = data.database;
+            })
+            .catch(err => {
+                document.getElementById('db-info').textContent = 'Error connecting';
+            });
+
+        // Load workflows on page load
+        loadWorkflows();
+
+        // Auto-refresh every 30 seconds
+        setInterval(() => {
+            const activeTab = document.querySelector('.tab.active').dataset.tab;
+            if (activeTab === 'workflows') loadWorkflows();
+            if (activeTab === 'queues') loadQueues();
+        }, 30000);
+    </script>
+</body>
+</html>

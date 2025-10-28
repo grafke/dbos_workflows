@@ -1,0 +1,40 @@
+version: '3.8'
+
+services:
+  dbos-workflows:
+    build: .
+    container_name: dbos-workflows
+    ports:
+      - "${PORT:-8080}:8080"
+    environment:
+      - DBOS_SYSTEM_DATABASE_URL=${DBOS_SYSTEM_DATABASE_URL}
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8080/api/health')"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+
+# Example with PostgreSQL database
+# Uncomment this section if you want to run a PostgreSQL database alongside the monitor
+#
+#   postgres:
+#     image: postgres:16
+#     container_name: dbos-postgres
+#     environment:
+#       POSTGRES_USER: dbos
+#       POSTGRES_PASSWORD: dbos_password
+#       POSTGRES_DB: dbos_system
+#     ports:
+#       - "5432:5432"
+#     volumes:
+#       - postgres_data:/var/lib/postgresql/data
+#     healthcheck:
+#       test: ["CMD-SHELL", "pg_isready -U dbos"]
+#       interval: 10s
+#       timeout: 5s
+#       retries: 5
+#
+# volumes:
+#   postgres_data:
