@@ -9,7 +9,6 @@ RUN pip install --no-cache-dir -r requirements.txt
 # Copy application files
 COPY app.py .
 COPY static/ static/
-COPY dbos_admin_demo.sqlite .
 
 # Expose port
 EXPOSE 8080

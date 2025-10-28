@@ -22,9 +22,6 @@ help:
 	@echo "  make compose-up    - Start with docker-compose"
 	@echo "  make compose-down  - Stop docker-compose stack"
 	@echo ""
-	@echo "Cleanup:"
-	@echo "  make clean         - Remove Python cache and Docker images"
-	@echo ""
 	@echo "Environment Variables:"
 	@echo "  DBOS_SYSTEM_DATABASE_URL  - Database connection string"
 	@echo "  PORT                      - Server port (default: 8080)"
@@ -48,7 +45,7 @@ down:
 # Build Docker image
 build:
 	@echo "Building Docker image..."
-	docker build --no-cache -t dbos-workflow-monitor:latest .
+	docker build -t dbos-workflow-monitor:latest .
 	@echo "Build complete!"
 
 # Start in Docker
@@ -87,12 +84,3 @@ compose-down:
 	@echo "Stopping Docker Compose stack..."
 	docker-compose down
 	@echo "Stopped!"
-
-# Clean up
-clean:
-	@echo "Cleaning up..."
-	@find . -type d -name "__pycache__" -exec rm -rf {} + 2>/dev/null || true
-	@find . -type f -name "*.pyc" -delete 2>/dev/null || true
-	@docker rmi dbos-workflow-monitor:latest 2>/dev/null || true
-	@docker-compose down --rmi all 2>/dev/null || true
-	@echo "Clean complete!"

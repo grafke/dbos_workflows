@@ -188,7 +188,7 @@ docker build -t dbos-workflow-monitor .
 docker run -d \
   -p 8080:8080 \
   -v $(pwd)/../../dbos:/data \
-  -e DBOS_SYSTEM_DATABASE_URL=sqlite:///data/dbos_admin_demo.sqlite \
+  -e DBOS_SYSTEM_DATABASE_URL=sqlite:///demo.sqlite \
   dbos-workflow-monitor
 
 # Run with PostgreSQL
